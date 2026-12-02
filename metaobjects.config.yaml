@@ -2,7 +2,7 @@
 #
 # The model is under metaobjects/ and the generators are axi-toolkit's, named below as
 # axi_toolkit.metagen:<generator> and pinned from PyPI. The generated files are committed,
-# with .metaobjects/.gen-state/.hashes.json beside them: that manifest is how a hand edit
+# with .metaobjects/.gen-state/.hashes/ beside them: that manifest is how a hand edit
 # is told from generated output.
 #
 #   uvx --python 3.12 --from "$METAOBJECTS" --with "$AXI_TOOLKIT" metaobjects gen   # regenerate, then commit
