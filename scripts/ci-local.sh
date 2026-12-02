@@ -66,7 +66,7 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 1
 
 SECTIONS=(leakcheck commits lint test skill model)
-METAOBJECTS=${METAOBJECTS:-"metaobjects==1.1.4"}
+METAOBJECTS=${METAOBJECTS:-"metaobjects==1.3.0"}
 AXI_TOOLKIT=${AXI_TOOLKIT:-"axi-toolkit[metagen]==1.0.1"}
 MATRIX_PYTHONS=${MATRIX_PYTHONS:-"3.9 3.10 3.11 3.12"}
 

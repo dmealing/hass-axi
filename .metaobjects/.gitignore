@@ -1,0 +1,4 @@
+# Generator state is local except the committed manifest, which is how a hand edit
+# is told from generated output.
+.gen-state/*
+!.gen-state/.hashes/
