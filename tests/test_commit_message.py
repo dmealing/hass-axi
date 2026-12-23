@@ -189,7 +189,10 @@ def test_every_commit_in_this_repositorys_history_is_readable():
     """The claim the release audit makes, asserted rather than assumed.
 
     Skipped on a shallow clone, where the history is not there to check.
+    Skipped on a pull request run too, where HEAD is GitHub's own merge commit.
     """
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        pytest.skip("HEAD is a synthetic merge commit on a pull request run")
     result = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "log", "--first-parent", "-z", "--format=%H%n%B"],
         capture_output=True,

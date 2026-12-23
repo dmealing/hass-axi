@@ -21,9 +21,9 @@ from axi_toolkit import toon_spec
 from hass_axi import output
 
 #: Total encode cases published by the specification version the dependency ships.
-#: Enforcing the number is what makes "179/179" a test result instead of a claim in
+#: Enforcing the number is what makes "160/160" a test result instead of a claim in
 #: a report.
-CASE_COUNT = 179
+CASE_COUNT = 160
 
 
 def test_the_encoder_under_test_is_the_one_the_output_boundary_uses():

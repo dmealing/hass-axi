@@ -122,7 +122,7 @@ that are neither JWT-shaped nor bearer-prefixed, and anything inside a binary.
 
 ## Architecture
 
-- `axi_toolkit.toon` — a strict TOON encoder (spec v4.1), imported by `output.py` and **not in this
+- `axi_toolkit.toon` — a strict TOON encoder (spec v4.4), imported by `output.py` and **not in this
   repository**: this project's own copy was deleted, because three byte-identical copies across the
   two AXI CLIs and the shared library is how one regular-expression defect lived in all three.
   Encoding happens **only** at the output boundary; command modules return plain JSON-shaped dicts.
@@ -235,10 +235,11 @@ double are this repository's own and stay — they are the evidence that the swa
 behaviour, and the capability rule that matters most to this tool is still exercised end to end by
 `test_a_service_with_an_upstream_fallback_is_not_gated`.
 
-**The floor is `>=0.8.0` because that is the first release whose service reader hands back the
-generated readers** (`read_domains`, `find_domain`, `takes_target`, `describes_target`) that
-`commands/service.py` is written against; the reader itself arrived in 0.3.0. It is a floor and not a
-pin, so the command-path suite is what checks the reader still reads the way this tool needs it to.
+**The floor is `>=1.0.2` because that release ships the TOON fixtures whose case count
+`tests/test_toon_conformance.py` asserts.** The service reader `commands/service.py` is written
+against (`read_domains`, `find_domain`, `takes_target`, `describes_target`) arrived in 0.8.0. It is a
+floor and not a pin, so the command-path suite is what checks the reader still reads the way this
+tool needs it to.
 
 **Two direct dependencies, one added to the installed closure, and that is measured rather than
 asserted.** `axi-toolkit` declares no runtime dependency of its own — its `ha` extra is empty,
@@ -501,8 +502,7 @@ run on one interpreter proves nothing here: the four legs resolve two different 
 
 **The nightly and `filterwarnings` are the early-warning system, and they earned their keep.** The
 nightly `schedule` in `ci.yml` re-ran the matrix against freshly resolved dependencies on an
-unchanged commit — while GitHub Actions was enabled; it is disabled now, so nothing re-runs it on a
-schedule and `scripts/ci-local.sh --matrix` is the by-hand equivalent — and `filterwarnings = ["error::DeprecationWarning:hass_axi.*"]` in `pyproject.toml`
+unchanged commit, and `filterwarnings = ["error::DeprecationWarning:hass_axi.*"]` in `pyproject.toml`
 promotes a deprecation raised *through this package* into a failure. Together they converted a
 future hard break into a red build on the day upstream published, on a commit that had not changed —
 which is the signature to look for: **green then red on the same SHA is an external release, not a
@@ -1180,63 +1180,25 @@ Supported Pythons are 3.9 through 3.12. `from __future__ import annotations` is 
 
 ## Continuous integration
 
-Three workflows, split by where the work is cheap:
+Three workflows, all on GitHub-hosted `ubuntu-latest`:
 
-- **`.github/workflows/ci.yml`** — the heavy matrix (leak scan, lint, `pytest` on 3.9 through 3.12,
-  the generated-skill check, the model drift check) on the maintainer's self-hosted runner. Triggers: push to `main`, a
-  nightly `schedule`, and `workflow_dispatch`. Never pull requests. Each job runs one section of
-  `scripts/ci-local.sh`. GitHub Actions is disabled on this repository, so today those checks run
-  only through that script, which the no-mistakes gate runs on every change (`.no-mistakes.yaml`).
-- **`.github/workflows/hygiene.yml`** — the leak scan alone, on `ubuntu-latest`, on `pull_request`
-  (including `edited`). Scans the tracked tree *and* the pull request's own title and body. Exactly
-  one GitHub-hosted check per PR, and it takes seconds.
-- **`.github/workflows/release.yml`** — GitHub-hosted, and to stay that way: OIDC trusted publishing
-  needs `id-token: write` on a GitHub-hosted runner.
+- **`.github/workflows/ci.yml`** — the matrix (leak scan, commit audit, lint, `pytest` on 3.9
+  through 3.12, the generated-skill check, the model drift check). Triggers: `pull_request`, push to
+  `main`, a nightly `schedule`, and `workflow_dispatch`. Each check job runs one section of
+  `scripts/ci-local.sh`, which the no-mistakes gate also runs (`.no-mistakes.yaml`).
+- **`.github/workflows/hygiene.yml`** — the leak scan and the pull request title and body checks, on
+  `pull_request` including `edited`.
+- **`.github/workflows/release.yml`** — OIDC trusted publishing needs `id-token: write` on a
+  GitHub-hosted runner.
 
-**`ci.yml` must never gain a `pull_request` trigger.** This repository is public and the runner
-is the maintainer's own workstation. Every trigger it has requires write access, so fork-submitted
-code cannot reach the machine; `pull_request` would hand any contributor on the internet code
-execution on it, in one line, with no other visible symptom. The reasoning is repeated at the top of
-the file so it survives someone later "helpfully" adding PR coverage.
+**The job named `ci` is the one check to require on `main`.** It `needs:` every check job, so a new
+job goes into that list. The commit audit is skipped on pull requests: the merge ref's own
+"Merge x into y" commit is unparseable and never reaches `main`. The test that reads the history
+skips there for the same reason.
 
-**A thin PR check is the design, not an oversight.** Every change goes through the local no-mistakes
-gate — review, tests, lint, docs — before a PR is opened, so GitHub-hosted CI is not the primary
-quality signal here. Do not add jobs to `hygiene.yml` to make pull requests look better covered. The
-arrangement this replaced triggered the full matrix on both `push: branches: ["**"]` and
-`pull_request`, so every PR branch ran it twice on identical commits; one copy went green while its
-twin sat queued for over an hour, leaving the PR permanently "unstable".
-
-The nightly cron deliberately avoids 08:17 UTC, which a sibling project's self-hosted workflow holds
-on the same workstation.
-
-**A workflow can only be dispatched if the file is already on the default branch.** `workflow_dispatch`
-resolves the workflow id against `main`, so a brand-new workflow file 404s on its own branch and
-cannot be proven to work until after it merges. That is why the self-hosted workflow kept the
-filename `ci.yml` instead of taking the sibling project's `local-ci.yml`: reusing the registered name
-is what allowed the real file to be dispatched on its branch and watched through to completion on the
-runner before anyone merged it. Same trick applies to any future workflow worth verifying early.
-
-`actions/setup-python` does supply all four versions on that runner — actions/python-versions has
-`linux` / `x64` / `22.04` builds for 3.9 through 3.12, and they land in the runner's persistent tool
-cache, so only the first run pays the download. If that ever stops holding, `uv` is on the runner's
-`PATH` and `uv python install` is the fallback; do not answer it by dropping a version from the
-matrix.
-
-Checkouts on the self-hosted runner pass `persist-credentials: false`. That workspace outlives the
-job, and a token left behind in its `.git/config` would outlive it too.
-
-**A self-hosted runner runs as a real user, and that user's `~/.local` is on every job's path.**
-`~/.local/lib/python3.X/site-packages` is keyed by X.Y only, so it is picked up by an interpreter
-`actions/setup-python` just unpacked into the tool cache, and `~/.local/bin` sits ahead of that
-interpreter's `bin` on `PATH`. A bare `pytest`, `ruff` or `hass-axi` therefore runs the maintainer's
-copy, under `/usr/bin/python3.X`, against whatever checkout that copy points at. The first run of
-this workflow demonstrated both halves: py3.9 and py3.12 passed because no user site exists for those
-versions, while py3.10 and py3.11 failed with `ModuleNotFoundError: No module named 'hass_axi'`, and
-the lint and skill jobs went green having exercised the maintainer's binaries rather than the
-commit's. Every job that needs third-party packages therefore does `python -m venv --clear .venv` and
-calls tools as `.venv/bin/<tool>`; a venv sets `ENABLE_USER_SITE = False`, so the leak cannot happen.
-`--clear` because the workspace is reused between jobs. Do not "simplify" these back to bare tool
-names.
+**Tools are called as `.venv/bin/<tool>`, never off `PATH`**, in CI and locally: a developer's
+`~/.local` can otherwise supply another copy of `pytest`, `ruff` or `hass-axi` running against a
+different checkout. A venv sets `ENABLE_USER_SITE = False`, so the user site cannot leak in.
 
 ## Releasing
 
@@ -1347,9 +1309,8 @@ A change that makes one of those fail is a regression in the guard, not a discov
   line says — and `ci.yml` calls it nightly, so an allowance that has outlived its cause surfaces
   without waiting for a merge; `ci.yml` also installs `node` in the `test` job so the agreement
   between the engines is enforced rather than skipped, which a local run does only where `node` is
-  on `PATH`. With Actions disabled the nightly runs nowhere, and that matters more than it looks
-  now that the audit reads pull request bodies: a body edited a week after the merge changes what
-  the next release contains, with nothing else having run in between.
+  on `PATH`. The nightly matters now that the audit reads pull request bodies: a body edited a week
+  after the merge changes what the next release contains, with nothing else having run in between.
 - `.github/workflows/hygiene.yml` gained a step, which is the one exception to "keep this workflow
   to the one cheap job". It is not coverage for its own sake: it checks the pull request body, which
   exists *only* on a pull request, never passes under a hook, and can replace the merged commit
