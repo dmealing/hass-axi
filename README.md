@@ -730,8 +730,8 @@ help[2]:
 One documented deviation: `help[N]:` blocks render one suggestion per line rather than as a
 delimiter-joined TOON array. Suggestions are command lines that routinely contain commas, and this
 is the shape the AXI standard and the sibling AXI CLIs use. Every **data** structure is strict TOON,
-and "strict" is a test result rather than a claim: all 179 of the specification's own conformance
-fixtures are vendored into the suite and every one of them has to pass.
+and "strict" is a test result rather than a claim: all 160 of the specification's own conformance
+fixtures ship with `axi-toolkit`, and the suite runs every one of them and requires each to pass.
 
 ## Error codes
 
@@ -1150,23 +1150,19 @@ that runs it, by design.
 
 ## Continuous integration
 
-GitHub Actions is disabled on this repository, so none of these workflows runs today. The checks in
-`ci.yml` run locally through `scripts/ci-local.sh`, which the no-mistakes gate runs on every change
-(`.no-mistakes.yaml`); `scripts/ci-local.sh --matrix` adds `pytest` on 3.9–3.12.
+`ci.yml` runs each section of `scripts/ci-local.sh` on GitHub-hosted runners. The no-mistakes gate
+runs the same script before a pull request is opened (`.no-mistakes.yaml`), and
+`scripts/ci-local.sh --matrix` adds `pytest` on 3.9–3.12 locally.
 
 | Workflow | Runner | Triggers | What runs |
 | --- | --- | --- | --- |
-| `ci.yml` | self-hosted | push to `main`, nightly, manual | each section of `scripts/ci-local.sh`: leak scan, commit audit, lint, `pytest` on 3.9–3.12, generated-skill check, model drift check |
+| `ci.yml` | `ubuntu-latest` | `pull_request`, push to `main`, nightly, manual | leak scan, commit audit (not on pull requests), lint, `pytest` on 3.9–3.12, generated-skill check, model drift check, and `ci`, which fails if any of them did |
 | `hygiene.yml` | `ubuntu-latest` | `pull_request`, including `edited` | the leak scan of the tree, and the two checks that read the pull request's own title and body |
 | `release.yml` | `ubuntu-latest` | push to `main`, manual | release-please, and an OIDC publish when a release PR merges; not the route in use, see [Releasing](#releasing) |
 
-With Actions enabled, a pull request shows **one** hosted check, and that is deliberate. The leak scan is the
-gate that has to run before a human reads a diff; everything heavier runs on the maintainer's own
-machine, where the full matrix is free and does not queue behind anyone. `edited` is in that
-trigger list because a pull request's title and body are published the moment they are written,
-exist in no checkout, pass under no hook, and can be rewritten after every other check has run. `ci.yml` never
-triggers on `pull_request` and must not start to — this repository is public and that runner is a
-personal workstation, so a pull-request trigger would give any contributor code execution on it.
+`ci` is the single check to require on `main`. `edited` is in the hygiene trigger list because a pull
+request's title and body are published the moment they are written, exist in no checkout, pass under
+no hook, and can be rewritten after every other check has run.
 
 ## Releasing
 
