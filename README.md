@@ -1170,20 +1170,19 @@ Version bumps and the changelog are driven from conventional commits by
 [release-please](https://github.com/googleapis/release-please), which prepares a release PR when
 `main` carries user-facing commits.
 
-**Releases are cut and uploaded locally while GitHub Actions is disabled.** `release.yml` does not
-run, so nothing on GitHub opens the release PR or publishes one: release-please is run from the
-maintainer's workstation, and every release since 0.8.0 has been built, smoke-tested and uploaded
-to PyPI from there, authenticated with a long-lived PyPI API token. That token is held on that
-workstation and is in no file in this repository. A release uploaded this way carries no
-attestations: nothing published beside the files says which commit or which build produced them.
+`release.yml` runs on every push to `main`: it audits the commit messages and runs release-please,
+which opens or updates the release PR. Merging that PR builds the distribution, smoke-tests the
+built wheel, and publishes through [trusted publishing](https://docs.pypi.org/trusted-publishers/),
+an OIDC exchange that needs no stored token and attests what it uploads. Publishing requires a
+one-time configuration on PyPI by the repository owner (project `hass-axi`, owner `dmealing`,
+workflow `release.yml`, environment `pypi`); the trusted publisher registered for `ha-axi` does not
+carry over.
 
-`release.yml` describes the other route, which is not in use: with Actions enabled, merging the
-release PR builds the distribution, smoke-tests the built wheel, and publishes through
-[trusted publishing](https://docs.pypi.org/trusted-publishers/) — an OIDC exchange that needs no
-stored token and attests what it uploads. No release of `hass-axi` has been published that way.
-It requires a one-time configuration on PyPI by the repository owner (project
-`hass-axi`, owner `dmealing`, workflow `release.yml`, environment `pypi`); the trusted publisher
-registered for `ha-axi` does not carry over. The transitional `ha-axi` package under
+No release of `hass-axi` has been published that way yet. Releases from 0.8.0 through 0.11.1 were
+built, smoke-tested and uploaded from the maintainer's workstation with a long-lived PyPI API token,
+which is in no file in this repository. Those uploads carry no attestations: nothing published
+beside the files says which commit or which build produced them.
+The transitional `ha-axi` package under
 `legacy/ha-axi/` is not built by the workflow — see [Moving from `ha-axi`](#moving-from-ha-axi).
 
 ## Moving from `ha-axi`
