@@ -107,9 +107,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
+      # `uv` rather than `setup-python`, which has no 3.9 build for the Ubuntu
+      # release behind `ubuntu-latest`.
+      - uses: astral-sh/setup-uv@v6
       # `tests/test_commit_message.py` compares this repository's transcription
       # of the conventional-commits grammar against the vendored upstream parser,
       # and *skips* that comparison where `node` is absent. A skipped agreement
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: python -m venv .venv
+      - run: uv venv --seed --python ${{ matrix.python-version }} .venv
       - run: .venv/bin/python -m pip install --upgrade pip
       - run: .venv/bin/pip install -e ".[dev]"
       - run: scripts/ci-local.sh --only test
