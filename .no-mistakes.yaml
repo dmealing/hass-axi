@@ -33,3 +33,4 @@ pr:
 # Mark a failing test command as pre-existing when it also fails on the base.
 test:
   base_attribution: true
+  live_evidence: false
