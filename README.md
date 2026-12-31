@@ -1214,6 +1214,8 @@ published by hand, after `hass-axi` itself is on PyPI, and republished only to r
 Uninstalling it (`pip uninstall ha-axi`) removes the forwarding command and frees the
 name for the other tool.
 
+Using hass-axi? [Tell us what you're building](https://github.com/dmealing/hass-axi/issues/new), and star the project if it helps you.
+
 ## License
 
 MIT.
