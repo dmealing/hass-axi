@@ -4,6 +4,13 @@ This project was published as `ha-axi` up to and including 0.7.1, and as `hass-a
 release after it. The entries below 0.7.1 describe `ha-axi`; their links point at the repository's
 old name, which GitHub redirects.
 
+## [0.11.2](https://github.com/dmealing/hass-axi/compare/v0.11.1...v0.11.2) (2026-12-31)
+
+
+### Documentation
+
+* ask users what they are building ([#63](https://github.com/dmealing/hass-axi/issues/63)) ([3a9c9a8](https://github.com/dmealing/hass-axi/commit/3a9c9a82cbbcae7648cd0273dcd047df2b77381a))
+
 ## [0.11.1](https://github.com/dmealing/hass-axi/compare/v0.11.0...v0.11.1) (2026-12-02)
 
 
